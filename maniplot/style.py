@@ -6,37 +6,33 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
-import csv
 import matplotlib as mpl
 import matplotlib.font_manager as fm
 import matplotlib.pyplot as plt
-import numpy as np
 from cycler import cycler
 
+from .io import load_csv as load_csv  # Keep the original import path.
 from .palettes import get_palette
 
 STYLES_DIR = Path(__file__).resolve().parent / "styles"
 
 
 def _resolve_installed_fonts(candidates: Sequence[str], fallback: str = "DejaVu Serif") -> List[str]:
-    """Filter a font priority list down to fonts actually installed on the current OS (Windows/Linux/macOS).
-
-    Prevents Matplotlib `findfont` warnings and ensures clean fallback across Windows and Linux.
-    """
+    """Keep available font families in preset order."""
     available = {f.name for f in fm.fontManager.ttflist}
     resolved = [name for name in candidates if name in available]
     if fallback in available and fallback not in resolved:
         resolved.append(fallback)
     return resolved or [fallback]
 
-# Exact physical dimensions in inches for robotics venues and theses
+# Default canvas widths in inches. Check the target template before export.
 FIGURE_WIDTHS: Dict[str, float] = {
-    "ieee_single": 3.50,      # IEEE ICRA / IROS / RA-L / T-RO single-column width (8.89 cm)
-    "ieee_double": 7.16,      # IEEE ICRA / IROS / RA-L / T-RO double-column width (18.19 cm)
-    "corl_single": 3.25,      # CoRL / RSS / NeurIPS single-column or half-page width
-    "corl_double": 6.75,      # CoRL / RSS / NeurIPS full text width
-    "thesis_full": 5.80,      # Chinese Master's Thesis A4 full text width (~14.7 cm)
-    "thesis_half": 2.85,      # Chinese Master's Thesis side-by-side half width (~7.2 cm)
+    "ieee_single": 3.50,
+    "ieee_double": 7.16,
+    "corl_single": 3.25,
+    "corl_double": 6.75,
+    "thesis_full": 5.80,
+    "thesis_half": 2.85,
 }
 
 GOLDEN_RATIO = 0.61803398875
@@ -87,8 +83,7 @@ def use_style(
     Parameters
     ----------
     preset : str
-        `'ieee'` (ICRA/IROS/RA-L/T-RO), `'cn_thesis'` (国内硕博学位论文 宋体+Times New Roman混排),
-        or `'corl'` (CoRL/RSS/Science Robotics modern sans-serif).
+        `'ieee'` (serif), `'cn_thesis'` (Chinese serif), or `'corl'` (sans-serif).
     palette : str, optional
         Override color palette (`'ieee'`, `'cn_thesis'`, `'npg'`, `'aaas'`).
     layout : str, optional
@@ -96,27 +91,18 @@ def use_style(
     font_scale : float
         Multiplier for all font sizes (default 1.0).
     """
-    style_map = {
-        "ieee": STYLES_DIR / "ieee.mplstyle",
-        "icra": STYLES_DIR / "ieee.mplstyle",
-        "iros": STYLES_DIR / "ieee.mplstyle",
-        "ral": STYLES_DIR / "ieee.mplstyle",
-        "tro": STYLES_DIR / "ieee.mplstyle",
-        "cn_thesis": STYLES_DIR / "cn_thesis.mplstyle",
-        "thesis": STYLES_DIR / "cn_thesis.mplstyle",
-        "corl": STYLES_DIR / "corl.mplstyle",
-        "rss": STYLES_DIR / "corl.mplstyle",
-        "nature": STYLES_DIR / "corl.mplstyle",
+    aliases = {
+        "icra": "ieee", "iros": "ieee", "ral": "ieee", "tro": "ieee",
+        "thesis": "cn_thesis", "rss": "corl", "nature": "corl",
     }
     key = preset.lower().strip()
-    if key not in style_map:
-        valid = ", ".join(sorted(style_map.keys()))
-        raise ValueError(f"Unknown preset '{preset}'. Choose from: {valid}")
+    key = aliases.get(key, key)
+    if key not in ("ieee", "cn_thesis", "corl"):
+        raise ValueError(f"Unknown preset '{preset}'. Choose from: ieee, cn_thesis, corl")
 
-    plt.style.use(str(style_map[key]))
+    plt.style.use(str(STYLES_DIR / f"{key}.mplstyle"))
 
-    # Keep each preset's font priority list in its .mplstyle file.
-    families = ("serif", "sans-serif") if key in ("cn_thesis", "thesis") else mpl.rcParams["font.family"]
+    families = ("serif", "sans-serif") if key == "cn_thesis" else mpl.rcParams["font.family"]
     for family in families:
         param = f"font.{family}"
         fallback = "DejaVu Serif" if family == "serif" else "DejaVu Sans"
@@ -245,39 +231,3 @@ def savefig(
             )
             saved_paths.append(out_path)
     return saved_paths
-
-
-def load_csv(
-    path: Union[str, Path],
-    encodings: Sequence[str] = ("utf-8-sig", "utf-8", "gbk", "latin1"),
-) -> Tuple[List[str], Dict[str, np.ndarray]]:
-    """Cross-platform numeric CSV loader handling Windows BOM (`utf-8-sig`), `gbk`, and Linux `utf-8`.
-
-    Returns `(headers, columns_dict)` where each column is a 1D `numpy.ndarray` of floats.
-    """
-    file_path = Path(path).expanduser().resolve()
-    last_err: Optional[Exception] = None
-    for enc in encodings:
-        try:
-            with file_path.open("r", encoding=enc, newline="") as handle:
-                reader = csv.DictReader(handle)
-                raw_headers = list(reader.fieldnames or [])
-                if not raw_headers:
-                    raise ValueError(f"CSV file '{file_path}' has no header row.")
-                headers = [h.strip() for h in raw_headers]
-                if len(set(headers)) != len(headers) or "" in headers:
-                    raise ValueError(f"CSV '{file_path}' has duplicate or empty column names after trimming")
-                cols: Dict[str, List[float]] = {h: [] for h in headers}
-                for row in reader:
-                    for raw_h, clean_h in zip(raw_headers, headers):
-                        val_str = (row.get(raw_h) or "").strip()
-                        try:
-                            cols[clean_h].append(float(val_str) if val_str else np.nan)
-                        except ValueError:
-                            cols[clean_h].append(np.nan)
-            return headers, {k: np.asarray(v, dtype=float) for k, v in cols.items()}
-        except UnicodeDecodeError as err:
-            last_err = err
-            continue
-    raise ValueError(f"Failed to decode CSV '{file_path}' with encodings {encodings}: {last_err}")
-

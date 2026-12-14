@@ -1,7 +1,8 @@
-"""maniplot: Publication-ready plotting toolkit & AI Agent Skill for Robotic Manipulation."""
+"""Scientific plotting for robotics."""
 
 from __future__ import annotations
 
+from .io import load_csv
 from .palettes import PALETTES, PHASE_COLORS, SEMANTIC_COLORS, XYZ_COLORS, get_palette
 from .plots import (
     add_task_phases,
@@ -13,7 +14,6 @@ from .style import (
     FIGURE_WIDTHS,
     add_panel_labels,
     get_figsize,
-    load_csv,
     savefig,
     style_context,
     subplots,

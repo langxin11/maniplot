@@ -1,4 +1,4 @@
-# maniplot CoRL / RSS / Science Robotics Modern Sans-Serif Style
+# CoRL-style sans-serif preset
 # Clean despined top/right axes, Arial/Helvetica/Liberation Sans typography, NPG palette
 
 figure.facecolor: white

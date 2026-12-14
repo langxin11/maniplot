@@ -1,5 +1,5 @@
-# maniplot Chinese Master's / Doctoral Thesis Style (国内硕博学位论文标准)
-# 中文：宋体 (SimSun / Noto Serif CJK SC) | 英文与数字：Times New Roman (Liberation Serif) | 数学公式：STIX
+# Chinese thesis preset
+# Prefer Chinese serif fonts for text and STIX for math.
 
 figure.facecolor: white
 figure.figsize: 5.8, 3.4
@@ -38,7 +38,7 @@ axes.grid: True
 axes.axisbelow: True
 axes.prop_cycle: cycler('color', ['1F4E78', 'C0392B', '27AE60', '8E44AD', 'D35400', '2980B9', '2C3E50'])
 
-# Ticks (Inward ticks standard for Chinese engineering theses)
+# Inward ticks
 xtick.direction: in
 ytick.direction: in
 xtick.top: True

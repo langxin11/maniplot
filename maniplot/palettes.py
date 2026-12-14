@@ -1,11 +1,11 @@
-"""Publication-grade colorblind-safe palettes and robotics semantic colors."""
+"""Plot palettes and colors for robotics data."""
 
 from __future__ import annotations
 
 from typing import Dict, List
 
 PALETTES: Dict[str, List[str]] = {
-    # IEEE / Okabe-Ito hybrid: high contrast in both color and grayscale print
+    # IEEE-style palette with Okabe-Ito colors
     "ieee": [
         "#005596",  # Deep IEEE Blue (Primary / Ours)
         "#D55E00",  # Vermilion / Orange-Red (Comparison / Ours Highlight)
@@ -15,7 +15,7 @@ PALETTES: Dict[str, List[str]] = {
         "#56B4E9",  # Sky Blue
         "#332288",  # Indigo
     ],
-    # Chinese Master's / Doctoral Thesis: authoritative deep tones
+    # Chinese thesis palette
     "cn_thesis": [
         "#1F4E78",  # 深海蓝 (Deep Academic Blue)
         "#C0392B",  # 朱砂红 (Crimson Red)
@@ -48,7 +48,7 @@ PALETTES: Dict[str, List[str]] = {
     ],
 }
 
-# Standard robotics X-Y-Z axis / 3D channel colors (colorblind-safe R-G-B equivalents)
+# Cartesian channels and orientation axes
 XYZ_COLORS: Dict[str, str] = {
     "x": "#D55E00",  # X-axis: Vermilion Red
     "y": "#009E73",  # Y-axis: Emerald Teal

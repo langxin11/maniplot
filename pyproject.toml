@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "maniplot"
 version = "0.1.0"
-description = "Publication-ready scientific plotting toolkit & AI Agent Skill for Robotic Manipulation (IEEE ICRA/IROS/RA-L/T-RO, CoRL/RSS, and Chinese Master's Thesis)."
+description = "Scientific plotting for robotics with NumPy and Matplotlib."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.8"
@@ -27,12 +27,6 @@ keywords = [
 dependencies = [
     "matplotlib>=3.5.0",
     "numpy>=1.20.0",
-]
-
-[project.optional-dependencies]
-extra = [
-    "seaborn>=0.12.0",
-    "scipy>=1.8.0",
 ]
 
 [tool.setuptools.packages.find]

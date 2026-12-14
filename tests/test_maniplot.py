@@ -71,6 +71,16 @@ class PlotTests(unittest.TestCase):
             self.assertEqual(mplt.subplots()[0].get_figwidth(), 7.16)
         self.assertEqual(mplt.subplots()[0].get_figwidth(), 3.5)
 
+    def test_existing_preset_aliases(self):
+        for alias, preset in (("icra", "ieee"), ("iros", "ieee"), ("ral", "ieee"),
+                              ("tro", "ieee"), ("thesis", "cn_thesis"),
+                              ("rss", "corl"), ("nature", "corl")):
+            with self.subTest(alias=alias):
+                mplt.use_style(preset)
+                expected = mpl.rcParams["figure.figsize"]
+                mplt.use_style(alias)
+                self.assertEqual(mpl.rcParams["figure.figsize"], expected)
+
     def test_fixed_size_export_and_dotted_basename(self):
         fig, _ = mplt.subplots(height=2)
         with TemporaryDirectory() as folder:
@@ -93,19 +103,49 @@ class FileTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 mplt.load_csv(path)
 
+    def test_csv_encoding_and_import_paths(self):
+        from maniplot.io import load_csv
+        from maniplot.style import load_csv as legacy_loader
+
+        self.assertIs(load_csv, mplt.load_csv)
+        self.assertIs(legacy_loader, load_csv)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "sample.csv"
+            for encoding in ("utf-8", "gbk"):
+                path.write_text("时间,力\n0,12\n", encoding=encoding)
+                self.assertEqual(load_csv(path)[1]["力"][0], 12)
+            path.write_text("café\n1\n", encoding="latin1")
+            with self.assertRaisesRegex(ValueError, "Failed to decode"):
+                load_csv(path)
+            self.assertEqual(load_csv(path, encodings=("latin1",))[0], ["café"])
+
+    def test_default_install_only_uses_shared_directory(self):
+        with TemporaryDirectory() as folder:
+            home = Path(folder)
+            with patch.object(Path, "home", return_value=home), patch("sys.argv", ["setup_env.py"]):
+                setup_env.main()
+                setup_env.main()
+            self.assertEqual(list(home.iterdir()), [home / ".agents"])
+            dest = home / ".agents" / "skills" / "maniplot"
+            self.assertTrue((dest / "SKILL.md").is_file())
+            self.assertTrue((dest / "references" / "checklist.md").is_file())
+
     def test_install_preserves_existing_skill(self):
         with TemporaryDirectory() as folder:
             dest = Path(folder) / "maniplot"
             dest.mkdir()
             note = dest / "notes.md"
             note.write_text("local", encoding="utf-8")
-            setup_env._link_or_copy_skill("test", dest)
+            setup_env.install_skill(dest.parent)
             self.assertEqual(note.read_text(encoding="utf-8"), "local")
 
-    def test_registration_preserves_existing_path(self):
+    def test_custom_install_copies_if_symlinks_unavailable(self):
         with TemporaryDirectory() as folder:
-            path = Path(folder) / "maniplot.pth"
-            path.write_text("local\n", encoding="utf-8")
-            with patch("site.getusersitepackages", return_value=folder), patch("site.getsitepackages", return_value=[]):
-                setup_env.register_python_pth()
-            self.assertEqual(path.read_text(encoding="utf-8"), "local\n")
+            with patch.object(Path, "symlink_to", side_effect=OSError), patch(
+                "sys.argv", ["setup_env.py", "--skills-dir", folder]
+            ):
+                setup_env.main()
+            dest = Path(folder) / "maniplot"
+            self.assertFalse(dest.is_symlink())
+            self.assertTrue((dest / "SKILL.md").is_file())
+            self.assertTrue((dest / "references" / "checklist.md").is_file())

@@ -6,7 +6,7 @@
 #     "numpy>=1.20.0",
 # ]
 # ///
-"""Generate publication-ready showcase gallery for maniplot (IEEE & Chinese Master's Thesis)."""
+"""Generate the maniplot gallery from simulated data."""
 
 from __future__ import annotations
 
@@ -201,7 +201,7 @@ def make_fig2_ieee_double_overview() -> None:
 
 
 def make_fig3_cn_thesis_bimanual() -> None:
-    """Figure 3: Chinese Master's Thesis Standard (宋体 + Times New Roman + STIX 公式混排)."""
+    """Figure 3: Bimanual control with Chinese labels and STIX math."""
     mplt.use_style("cn_thesis")
     t = np.linspace(0.0, 5.0, 500)
 

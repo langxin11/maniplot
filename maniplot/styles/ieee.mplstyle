@@ -1,4 +1,4 @@
-# maniplot IEEE Robotics Publication Style (ICRA / IROS / RA-L / T-RO)
+# IEEE-style serif preset
 # Single-column width: 3.5 inches | Double-column width: 7.16 inches
 
 figure.facecolor: white
@@ -9,7 +9,7 @@ savefig.dpi: 600
 savefig.bbox: tight
 savefig.pad_inches: 0.03
 
-# IEEE PDF eXpress strictly requires Type 42 (TrueType) fonts, NOT Type 3!
+# Request TrueType embedding for PDF and PostScript exports.
 pdf.fonttype: 42
 ps.fonttype: 42
 svg.fonttype: none
