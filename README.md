@@ -14,11 +14,11 @@
 
 1. **一行代码切换顶会/学位论文标准 (`mplt.use_style`)**
    - **`"ieee"`**：严格对标 **ICRA / IROS / RA-L / T-RO** 双栏排版（单栏宽 `3.50 in`、跨双栏宽 `7.16 in`、Times/Liberation Serif + STIX 数学公式、朝内刻度、高对比色盲安全色板）。
-   - **`"cn_thesis"`**：严格对标**国内工学硕博学位论文**（中文宋体 + 英文/数字 Times New Roman + STIX 公式混排，彻底告别中文方框乱码）。
+   - **`"cn_thesis"`**：面向国内工学硕博学位论文，优先使用宋体或 Noto Serif CJK，数学公式使用 STIX。
    - **`"corl"`**：对标 **CoRL / RSS / Science Robotics** 现代无衬线风格（去上/右边框、Arial/Helvetica + NPG 顶刊配色）。
-2. **100% 符合 IEEE PDF eXpress 审查要求**
-   - 默认强制开启 `pdf.fonttype = 42` 与 `ps.fonttype = 42`（TrueType 嵌入），杜绝 Matplotlib 默认 Type 3 字体导致论文投稿系统拒稿。
-   - 调用 `mplt.savefig(fig, path)` 自动同时导出 **矢量图 `.pdf`** 与 **`600 DPI` 高清 `.png`**。
+2. **论文插图导出**
+   - 预设设置 `pdf.fonttype = 42` 与 `ps.fonttype = 42`，投稿前请检查最终 PDF 的嵌入字体和版面。
+   - `mplt.savefig(fig, path)` 默认紧裁切并导出 PDF 和 600 DPI PNG。传入 `tight=False` 可保持画布尺寸，请为图例和三维轴标题预留边距。
 3. **专为机器人操作（Manipulation）封装的 4 大高频原语**
    - `mplt.add_task_phases()`：一键为力位跟踪时序图添加**操作阶段半透明背景色块与顶部标签**（如 *Approach $\rightarrow$ Contact $\rightarrow$ Insertion $\rightarrow$ Release*）。
    - `mplt.plot_ci_curves()`：多随机种子（Multi-seed）强化学习/模仿学习/收敛曲线（均值实线 + $\pm 1\text{ SD} / 95\%\text{ CI}$ 阴影带 + 滑动平滑）。
@@ -41,8 +41,12 @@
 
 ![IEEE Double-Column Overview](examples/gallery/fig2_ieee_double_overview.png)
 
+三维轨迹默认只保留主网格，二维子图仍可使用次刻度。图中各方法跨子图使用一致的配色。示例数据由[绘图脚本](examples/generate_gallery.py)模拟生成。
+
+`plot_ci_curves` 按每个时间点的有效种子数计算误差带。`std` 表示总体标准差，`sem` 使用样本标准差除以有效样本数的平方根，`ci95` 使用正态近似 ±1.96 SEM。有效样本少于两个时不绘制 SEM 或 CI。
+
 ### 3. 国内硕士学位论文标准：双臂协同柔顺控制中英混排对比图
-*(中文宋体 + 英文/数字 Times New Roman + STIX 公式混排，支持外部扰动注释与阶段划分)*
+*(中文衬线字体 + STIX 公式，支持外部扰动注释与阶段划分)*
 
 ![Chinese Master's Thesis Bimanual Control](examples/gallery/fig3_cn_thesis_bimanual.png)
 
@@ -50,7 +54,7 @@
 
 ## 🚀 快速安装与挂载（Windows & Linux 双端通用）
 
-无论你在 **Ubuntu 工控机/服务器** 还是 **Windows 笔记本** 上，只需克隆仓库并运行一键配置脚本 [`setup_env.py`](setup_env.py)（零外部依赖，自动完成 Python 环境注册与全局 AI Agent Skill 链接）：
+[`setup_env.py`](setup_env.py) 为当前 Python 注册源码路径，并为下列 Agent 创建 Skill 链接。已有的同名 Skill 和 `maniplot.pth` 会保留，安装结果见终端输出。只需要 Python 库时，可在仓库根目录执行 `python -m pip install -e .`。
 
 ### Linux / macOS（推荐使用 `uv`）
 ```bash
@@ -70,7 +74,7 @@ uv run "$HOME\maniplot\setup_env.py"
 做机器人实验时，你经常处于纯 C++ 的 **ROS 2 工作空间（`colcon_ws`）**，或是尚未安装 `matplotlib` 的 **Conda `base` 环境**（传统 `python plot.py` 极易报 `ModuleNotFoundError`）。
 `maniplot` 的 Agent Skill 原生内置了 **PEP 723 单文件脚本依赖规范（`# /// script`）**：
 - Agent 生成任何画图脚本后，会自动通过 **`uv run plot_xxx.py`** 执行；
-- `uv` 会在毫秒级内复用全局缓存中的 `matplotlib` + `numpy` 环境并自动加载 `~/maniplot`，**既不污染你的 ROS 2 / Conda 环境，又彻底杜绝“换个虚拟环境就缺包报错”的痛点！**
+- `uv` 会按脚本声明准备依赖并复用缓存。Skill 模板从 `~/Workspace/tools/maniplot`、`~/maniplot` 或脚本所在目录查找源码。
 
 > **跨平台（Windows/Linux）与多 Agent（Codex / Claude / Gemini / Cursor）全兼容设计**：
 > - **全主流 AI Agent 自动挂载**：运行 `setup_env.py` 会一次性将 `SKILL.md` 自动挂载到：
@@ -78,7 +82,7 @@ uv run "$HOME\maniplot\setup_env.py"
 >   - **Anthropic Claude Code**：`~/.claude/skills/maniplot`
 >   - **Google Antigravity / Gemini**：`~/.gemini/config/skills/maniplot`
 >   - **通用 Agent Skills 标准（Cursor / Windsurf / OpenCode）**：`~/.agents/skills/maniplot`
-> - **字体动态探测**：`mplt.use_style()` 会在运行时自动检测当前操作系统已安装的字体（Windows 自动命中 `Times New Roman` + `SimSun 中易宋体`；Linux 自动命中 `Liberation Serif` + `Noto Serif CJK 思源宋体`），绝不在跨端运行时抛出 `findfont` 警告或中文方框乱码。
+> - **字体动态探测**：`mplt.use_style()` 会按预设优先级选择本机字体，中文图请预先安装 SimSun 或 Noto Serif CJK 等中文字体。
 > - **Windows 免管理员权限挂载 Skill**：`setup_env.py` 在 Linux 下自动创建软链接（Symlink），在 Windows 下自动使用无需管理员权限的 NTFS 目录联接（`mklink /J`）。
 > - **跨端 CSV 编码自动兼容**：提供 `headers, data = mplt.load_csv("log.csv")`，自动兼容 Windows Excel 导出的 `UTF-8-BOM` / `GBK` 与 Linux ROS 2 导出的 `UTF-8`。
 
@@ -111,8 +115,12 @@ mplt.add_task_phases(axes, [(0.0, 1.5, "Approach"), (1.5, 4.5, "Contact & Insert
 mplt.add_panel_labels(axes)
 
 # 4. 自动同时导出矢量图 (.pdf) 与 600 DPI 高清图 (.png)
-mplt.savefig(fig, "figures/peg_in_hole_tracking")
+mplt.savefig(fig, "figures/peg_in_hole_tracking", tight=False)
 ```
+
+在 Notebook 中可用 `with mplt.style_context("ieee"):` 包裹绘图和保存代码，退出后恢复原有 Matplotlib 设置。
+
+在仓库根目录执行 `uv run examples/generate_gallery.py` 重新生成示例，执行 `python -m unittest discover -s tests` 运行回归测试。
 
 ---
 

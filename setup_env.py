@@ -52,14 +52,21 @@ def register_python_pth() -> None:
         try:
             sp_dir.mkdir(parents=True, exist_ok=True)
             pth_file = sp_dir / "maniplot.pth"
-            pth_file.write_text(f"{REPO_ROOT}\n", encoding="utf-8")
+            try:
+                with pth_file.open("x", encoding="utf-8") as handle:
+                    handle.write(f"{REPO_ROOT}\n")
+            except FileExistsError:
+                if (pth_file.is_symlink() or not pth_file.is_file()
+                        or pth_file.read_bytes().strip() != str(REPO_ROOT).encode("utf-8")):
+                    print(f"[SKIP] Existing registration preserved: {pth_file}")
+                    continue
             print(f"[OK] Registered Python path in: {pth_file}")
             installed_any = True
         except PermissionError:
             continue
 
     if not installed_any:
-        print("[WARN] Could not write .pth file due to permissions. Try: pip install -e .")
+        print("[WARN] No Python path registered. Try: pip install -e .")
 
 
 def _link_or_copy_skill(agent_name: str, dst: Path) -> None:
@@ -67,13 +74,11 @@ def _link_or_copy_skill(agent_name: str, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
 
     if dst.is_symlink() or dst.exists():
-        if dst.is_symlink() or dst.is_file():
-            dst.unlink()
+        if dst.resolve() == SKILL_SRC.resolve():
+            print(f"[OK] [{agent_name}] Already linked: {dst}")
         else:
-            try:
-                os.rmdir(dst)
-            except OSError:
-                shutil.rmtree(dst)
+            print(f"[SKIP] [{agent_name}] Existing skill preserved: {dst}")
+        return
 
     # 1. Try native symlink (Linux / macOS / Windows with Developer Mode)
     try:
@@ -109,4 +114,4 @@ if __name__ == "__main__":
     print(f"=== Setting up maniplot on {platform.system()} ({sys.executable}) ===")
     register_python_pth()
     install_all_agent_skills()
-    print("=== Setup complete! All AI Agents & Python environments are ready. ===")
+    print("=== Setup complete. Check the registration results above. ===")

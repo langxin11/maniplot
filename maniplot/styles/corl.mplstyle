@@ -2,7 +2,7 @@
 # Clean despined top/right axes, Arial/Helvetica/Liberation Sans typography, NPG palette
 
 figure.facecolor: white
-figure.figsize: 3.5, 2.35
+figure.figsize: 3.25, 2.35
 figure.dpi: 150
 savefig.facecolor: white
 savefig.dpi: 600
@@ -14,7 +14,7 @@ ps.fonttype: 42
 svg.fonttype: none
 
 font.family: sans-serif
-font.sans-serif: Arial, Helvetica, Liberation Sans, Nimbus Sans, Noto Sans CJK SC, DejaVu Sans
+font.sans-serif: Arial, Helvetica, Liberation Sans, Nimbus Sans, Microsoft YaHei, Noto Sans CJK SC, Noto Sans CJK JP, DejaVu Sans
 mathtext.fontset: dejavusans
 font.size: 8.5
 axes.titlesize: 9.0
@@ -38,6 +38,10 @@ axes.prop_cycle: cycler('color', ['E64B35', '4DBBD5', '00A087', '3C5488', 'F39B7
 
 xtick.direction: out
 ytick.direction: out
+xtick.top: False
+ytick.right: False
+xtick.minor.visible: False
+ytick.minor.visible: False
 xtick.major.size: 3.0
 ytick.major.size: 3.0
 xtick.major.width: 0.7

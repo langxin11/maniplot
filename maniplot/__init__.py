@@ -15,6 +15,7 @@ from .style import (
     get_figsize,
     load_csv,
     savefig,
+    style_context,
     subplots,
     use_style,
 )
@@ -36,6 +37,7 @@ __all__ = [
     "plot_benchmark_bars",
     "plot_ci_curves",
     "savefig",
+    "style_context",
     "subplots",
     "use_style",
 ]

@@ -10,11 +10,8 @@
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
-
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -84,7 +81,7 @@ def make_fig1_ieee_force_pose_phases() -> None:
     axes[1].axhline(18.0, color=mplt.SEMANTIC_COLORS["limit"], linestyle="-.", linewidth=0.8, label="Safety Limit")
     axes[1].set_xlabel("Time $t$ (s)")
     axes[1].set_ylabel("Force $F_z$ (N)")
-    axes[1].set_ylim(-2, 27)
+    axes[1].set_ylim(-2, 29)
     axes[1].legend(loc="upper right", ncol=2, columnspacing=0.7)
 
     phases = [
@@ -96,7 +93,7 @@ def make_fig1_ieee_force_pose_phases() -> None:
     mplt.add_task_phases(axes, phases, label_y=0.95)
     mplt.add_panel_labels(axes, loc=(-0.16, 1.03))
 
-    mplt.savefig(fig, GALLERY_DIR / "fig1_ieee_force_pose_phases")
+    mplt.savefig(fig, GALLERY_DIR / "fig1_ieee_force_pose_phases", tight=False)
     plt.close(fig)
 
 
@@ -105,8 +102,12 @@ def make_fig2_ieee_double_overview() -> None:
     mplt.use_style("ieee")
     rng = np.random.default_rng(7)
 
-    fig = plt.figure(figsize=mplt.get_figsize("ieee_double", height=2.35), constrained_layout=True)
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 1.15, 1.05])
+    fig = plt.figure(figsize=mplt.get_figsize("ieee_double", height=2.35))
+    # Leave room for the projected Z label inside the fixed-width canvas.
+    gs = fig.add_gridspec(
+        1, 3, width_ratios=[1.05, 1.15, 1.05],
+        left=0.06, right=0.925, bottom=0.15, top=0.915, wspace=0.255,
+    )
     ax_ci = fig.add_subplot(gs[0, 0])
     ax_bar = fig.add_subplot(gs[0, 1])
     ax_3d = fig.add_subplot(gs[0, 2], projection="3d")
@@ -116,14 +117,13 @@ def make_fig2_ieee_double_overview() -> None:
     ours_seeds = 92.0 * (1.0 - np.exp(-steps / 18.0))[None, :] + rng.normal(0, 3.2, (8, len(steps)))
     dp_seeds = 78.0 * (1.0 - np.exp(-steps / 26.0))[None, :] + rng.normal(0, 4.5, (8, len(steps)))
     act_seeds = 68.0 * (1.0 - np.exp(-steps / 30.0))[None, :] + rng.normal(0, 5.0, (8, len(steps)))
+    methods = {"Ours": ours_seeds, "Diffusion": dp_seeds, "ACT": act_seeds}
+    method_colors = dict(zip(methods, mplt.get_palette("ieee")))
     mplt.plot_ci_curves(
         ax_ci,
         steps,
-        {
-            "Ours": np.clip(ours_seeds, 0, 100),
-            "Diffusion Policy": np.clip(dp_seeds, 0, 100),
-            "ACT Baseline": np.clip(act_seeds, 0, 100),
-        },
+        {name: np.clip(seeds, 0, 100) for name, seeds in methods.items()},
+        colors=[method_colors[name] for name in methods],
         ci_mode="std",
         smooth_window=3,
         highlight="Ours",
@@ -151,13 +151,14 @@ def make_fig2_ieee_double_overview() -> None:
         tasks,
         scores,
         errors,
+        colors=[method_colors[name] for name in scores],
         highlight_method="Ours",
         ylabel="Success Rate (%)",
         ylim=(0, 126),
     )
     ax_bar.set_yticks([0, 20, 40, 60, 80, 100])
     ax_bar.set_title("(b) Real-World Task Benchmark", loc="left", pad=4)
-    ax_bar.legend(loc="upper center", ncol=3, columnspacing=0.8)
+    ax_bar.legend(loc="upper center", ncol=3, columnspacing=0.65)
 
     # (c) 3D End-Effector Trajectory with 6-DoF Triads
     s = np.linspace(0, 1, 100)
@@ -180,6 +181,7 @@ def make_fig2_ieee_double_overview() -> None:
     mplt.plot_3d_trajectory(
         ax_3d,
         {"Ours (Actual)": actual_traj},
+        colors=[method_colors["Ours"]],
         reference=ref_traj,
         rotation_matrices=rots,
         triad_step=22,
@@ -191,10 +193,10 @@ def make_fig2_ieee_double_overview() -> None:
     ax_3d.set_zlabel("$Z$ (m)", labelpad=-2)
     ax_3d.set_zlim(0.06, 0.34)
     ax_3d.view_init(elev=24, azim=-52)
-    ax_3d.set_title("(c) 3D EE Trajectory & Frames", loc="left", pad=2)
+    ax_3d.set_title("(c) 3D EE Trajectory & Frames", loc="left", pad=6)
     ax_3d.legend(loc="upper left", fontsize=6.5)
 
-    mplt.savefig(fig, GALLERY_DIR / "fig2_ieee_double_overview")
+    mplt.savefig(fig, GALLERY_DIR / "fig2_ieee_double_overview", tight=False)
     plt.close(fig)
 
 
@@ -241,11 +243,11 @@ def make_fig3_cn_thesis_bimanual() -> None:
 
     mplt.add_task_phases(
         [axes[1]],
-        [(0.0, 1.0, "自由接近"), (1.0, 2.3, "接触建力"), (2.3, 5.0, "稳态协同搬运")],
+        [(0.0, 1.0, "接近"), (1.0, 2.3, "接触建力"), (2.3, 5.0, "稳态协同搬运")],
         label_y=0.95,
     )
 
-    mplt.savefig(fig, GALLERY_DIR / "fig3_cn_thesis_bimanual")
+    mplt.savefig(fig, GALLERY_DIR / "fig3_cn_thesis_bimanual", tight=False)
     plt.close(fig)
 
 

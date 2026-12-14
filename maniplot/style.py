@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, Union
 
@@ -12,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from cycler import cycler
 
-from .palettes import PALETTES
+from .palettes import get_palette
 
 STYLES_DIR = Path(__file__).resolve().parent / "styles"
 
@@ -114,60 +115,16 @@ def use_style(
 
     plt.style.use(str(style_map[key]))
 
-    # Dynamically filter font lists to only fonts installed on the current OS (Windows / Linux / macOS)
-    if key in ("cn_thesis", "thesis"):
-        mpl.rcParams["font.serif"] = _resolve_installed_fonts(
-            [
-                "SimSun",
-                "Songti SC",
-                "Noto Serif CJK SC",
-                "Noto Serif CJK JP",
-                "AR PL UMing CN",
-                "Times New Roman",
-                "Liberation Serif",
-                "DejaVu Serif",
-            ],
-            fallback="DejaVu Serif",
-        )
-        mpl.rcParams["font.sans-serif"] = _resolve_installed_fonts(
-            [
-                "SimHei",
-                "Microsoft YaHei",
-                "Noto Sans CJK SC",
-                "Noto Sans CJK JP",
-                "Liberation Sans",
-                "DejaVu Sans",
-            ],
-            fallback="DejaVu Sans",
-        )
-    elif key in ("corl", "rss", "nature"):
-        mpl.rcParams["font.sans-serif"] = _resolve_installed_fonts(
-            [
-                "Arial",
-                "Helvetica",
-                "Liberation Sans",
-                "Nimbus Sans",
-                "Microsoft YaHei",
-                "Noto Sans CJK SC",
-                "Noto Sans CJK JP",
-                "DejaVu Sans",
-            ],
-            fallback="DejaVu Sans",
-        )
-    else:
-        mpl.rcParams["font.serif"] = _resolve_installed_fonts(
-            [
-                "Times New Roman",
-                "Liberation Serif",
-                "Nimbus Roman",
-                "DejaVu Serif",
-            ],
-            fallback="DejaVu Serif",
-        )
+    # Keep each preset's font priority list in its .mplstyle file.
+    families = ("serif", "sans-serif") if key in ("cn_thesis", "thesis") else mpl.rcParams["font.family"]
+    for family in families:
+        param = f"font.{family}"
+        fallback = "DejaVu Serif" if family == "serif" else "DejaVu Sans"
+        mpl.rcParams[param] = _resolve_installed_fonts(mpl.rcParams[param], fallback)
 
     # Apply palette override if specified
     if palette is not None:
-        colors = PALETTES[palette]
+        colors = get_palette(palette)
         mpl.rcParams["axes.prop_cycle"] = cycler(color=colors)
 
     # Apply default layout size if specified
@@ -189,6 +146,14 @@ def use_style(
             mpl.rcParams[param] = round(base * font_scale, 2)
 
 
+@contextmanager
+def style_context(preset: str = "ieee", **kwargs):
+    """Apply use_style() temporarily and restore the caller's Matplotlib settings."""
+    with mpl.rc_context():
+        use_style(preset, **kwargs)
+        yield
+
+
 def subplots(
     nrows: int = 1,
     ncols: int = 1,
@@ -203,12 +168,10 @@ def subplots(
     """Wrapper around `plt.subplots` that automatically computes publication `figsize`."""
     if "figsize" not in kwargs:
         if layout is None:
-            # Infer default layout from current font size (cn_thesis uses 10pt, ieee uses 8.5pt)
-            is_thesis = float(mpl.rcParams.get("font.size", 8.5)) >= 9.5
-            if ncols > 1:
-                layout = "thesis_full" if is_thesis else "ieee_double"
-            else:
-                layout = "thesis_full" if is_thesis else "ieee_single"
+            width = mpl.rcParams["figure.figsize"][0]
+            layout = next((key for key, w in FIGURE_WIDTHS.items() if w == width), "ieee_single")
+            if ncols > 1 and layout in ("ieee_single", "corl_single"):
+                layout = layout.replace("_single", "_double")
         kwargs["figsize"] = get_figsize(
             layout=layout, aspect=aspect, nrows=nrows, ncols=ncols, height=height
         )
@@ -235,7 +198,8 @@ def add_panel_labels(
         labels = [f"({chr(ord('a') + i)})" for i in range(len(ax_list))]
     size = fontsize or (float(mpl.rcParams["axes.titlesize"]) + 0.5)
     for ax, label in zip(ax_list, labels):
-        ax.text(
+        draw_text = ax.text2D if ax.name == "3d" else ax.text
+        draw_text(
             loc[0],
             loc[1],
             label,
@@ -252,10 +216,13 @@ def savefig(
     path: Union[str, Path],
     formats: Sequence[str] = ("pdf", "png"),
     dpi: int = 600,
+    *,
+    tight: bool = True,
 ) -> Sequence[Path]:
     """Save a figure in both vector (`pdf`) and high-res raster (`png`) formats.
 
-    Ensures white background, tight bounding box, and IEEE PDF eXpress Type 42 font compliance.
+    Set tight=False to preserve the physical canvas size. Keep all artists
+    inside the canvas in this mode, including 3D labels and external legends.
     """
     base = Path(path)
     if base.suffix.lower() in (".png", ".pdf", ".svg", ".eps"):
@@ -263,19 +230,20 @@ def savefig(
     base.parent.mkdir(parents=True, exist_ok=True)
 
     saved_paths = []
-    for fmt in formats:
-        ext = fmt.lstrip(".").lower()
-        out_path = base.with_suffix(f".{ext}")
-        fig.savefig(
-            out_path,
-            format=ext,
-            dpi=dpi if ext in ("png", "jpg", "jpeg", "tif", "tiff") else None,
-            bbox_inches="tight",
-            pad_inches=0.06,
-            facecolor="white",
-            edgecolor="none",
-        )
-        saved_paths.append(out_path)
+    # bbox_inches=None alone would still inherit savefig.bbox from the preset.
+    with mpl.rc_context({"savefig.bbox": "tight" if tight else None}):
+        for fmt in formats:
+            ext = fmt.lstrip(".").lower()
+            out_path = base.with_name(f"{base.name}.{ext}")
+            fig.savefig(
+                out_path,
+                format=ext,
+                dpi=dpi if ext in ("png", "jpg", "jpeg", "tif", "tiff") else None,
+                pad_inches=0.06,
+                facecolor="white",
+                edgecolor="none",
+            )
+            saved_paths.append(out_path)
     return saved_paths
 
 
@@ -297,6 +265,8 @@ def load_csv(
                 if not raw_headers:
                     raise ValueError(f"CSV file '{file_path}' has no header row.")
                 headers = [h.strip() for h in raw_headers]
+                if len(set(headers)) != len(headers) or "" in headers:
+                    raise ValueError(f"CSV '{file_path}' has duplicate or empty column names after trimming")
                 cols: Dict[str, List[float]] = {h: [] for h in headers}
                 for row in reader:
                     for raw_h, clean_h in zip(raw_headers, headers):

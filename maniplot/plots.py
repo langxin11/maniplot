@@ -98,12 +98,16 @@ def plot_ci_curves(
     series_dict : dict mapping `method_name -> 2D array of shape (n_seeds, T)` or 1D array `(T,)`
         Evaluation series across random seeds or rollouts.
     ci_mode : str
-        `'std'` (Mean ± 1 SD), `'sem'` (Mean ± 1 SEM), or `'ci95'` (Mean ± 1.96 SEM).
+        `'std'` (population SD), `'sem'` (sample SD / sqrt(n)), or `'ci95'`
+        (normal approximation, 1.96 SEM). SEM and CI require at least two
+        finite seeds at each step.
     smooth_window : int
-        Moving-average smoothing window size (1 = no smoothing).
+        Moving-average window size. Ignore non-finite neighbors, keep gaps at missing samples.
     highlight : str, optional
         Method name (e.g. `'Ours'`) to emphasize with thicker line weight and top z-order.
     """
+    if ci_mode not in ("std", "sem", "ci95"):
+        raise ValueError("ci_mode must be 'std', 'sem' or 'ci95'")
     palette = list(colors) if colors is not None else list(
         plt.rcParams["axes.prop_cycle"].by_key().get("color", PALETTES["ieee"])
     )
@@ -111,28 +115,33 @@ def plot_ci_curves(
     def _smooth(arr: np.ndarray, win: int) -> np.ndarray:
         if win <= 1:
             return arr
-        kernel = np.ones(win, dtype=float) / win
         pad_left = win // 2
         pad_right = win - 1 - pad_left
         padded = np.pad(arr, (pad_left, pad_right), mode="edge")
-        return np.convolve(padded, kernel, mode="valid")
+        valid = np.isfinite(padded)
+        kernel = np.ones(win)
+        if valid.all():
+            return np.convolve(padded, kernel / win, mode="valid")
+        total = np.convolve(np.where(valid, padded, 0.0), kernel, mode="valid")
+        count = np.convolve(valid, kernel, mode="valid")
+        return np.divide(total, count, where=np.isfinite(arr), out=np.full_like(arr, np.nan))
 
     for idx, (label, raw) in enumerate(series_dict.items()):
         arr = np.asarray(raw, dtype=float)
+        if arr.ndim not in (1, 2) or not arr.size or arr.shape[-1] != len(x):
+            raise ValueError(f"{label}: expected (T,) or (n_seeds, T) with T = {len(x)}")
         if arr.ndim == 1:
             mean = _smooth(arr, smooth_window)
             spread = np.zeros_like(mean)
         else:
-            smoothed = np.vstack([_smooth(seed_row, smooth_window) for seed_row in arr])
-            mean = np.nanmean(smoothed, axis=0)
-            std = np.nanstd(smoothed, axis=0)
-            n = max(1, smoothed.shape[0])
-            if ci_mode == "ci95":
-                spread = 1.96 * std / np.sqrt(n)
-            elif ci_mode == "sem":
-                spread = std / np.sqrt(n)
+            smoothed = np.ma.masked_invalid([_smooth(row, smooth_window) for row in arr])
+            mean = smoothed.mean(axis=0).filled(np.nan)
+            if ci_mode == "std":
+                spread = smoothed.std(axis=0).filled(np.nan)
             else:
-                spread = std
+                n = smoothed.count(axis=0)
+                sem = smoothed.std(axis=0, ddof=1).filled(np.nan) / np.sqrt(np.maximum(n, 1))
+                spread = sem * (1.96 if ci_mode == "ci95" else 1.0)
 
         color = palette[idx % len(palette)]
         is_highlight = highlight is not None and label == highlight
@@ -256,7 +265,7 @@ def plot_3d_trajectory(
     goal_label: str = "Goal",
     colors: Optional[Sequence[str]] = None,
 ) -> mpl.axes.Axes:
-    """Plot 3D End-Effector trajectories with optional 6-DoF orientation triads and XY floor shadow projection.
+    """Plot 3D trajectories with major ticks only, optional orientation triads and XY projection.
 
     Parameters
     ----------
@@ -275,8 +284,23 @@ def plot_3d_trajectory(
         plt.rcParams["axes.prop_cycle"].by_key().get("color", PALETTES["ieee"])
     )
 
-    if reference is not None:
-        ref = np.asarray(reference, dtype=float)
+    def _points(name, values):
+        pts = np.asarray(values, dtype=float)
+        if pts.ndim != 2 or pts.shape[1] != 3 or not len(pts):
+            raise ValueError(f"{name}: expected a non-empty (N, 3) trajectory")
+        return pts
+
+    paths = {name: _points(name, pts) for name, pts in trajectories.items()}
+    first_traj = next(iter(paths.values()), None)
+    ref = _points("reference", reference) if reference is not None else None
+    if first_traj is None and ref is None:
+        raise ValueError("Provide at least one trajectory or a reference")
+    if rotation_matrices is not None:
+        rots = np.asarray(rotation_matrices, dtype=float)
+        if first_traj is None or rots.shape != (len(first_traj), 3, 3):
+            raise ValueError("rotation_matrices must have shape (N, 3, 3) matching the first trajectory")
+
+    if ref is not None:
         ax.plot(
             ref[:, 0],
             ref[:, 1],
@@ -298,11 +322,7 @@ def plot_3d_trajectory(
                 alpha=0.55,
             )
 
-    first_traj = None
-    for idx, (label, pts) in enumerate(trajectories.items()):
-        arr = np.asarray(pts, dtype=float)
-        if first_traj is None:
-            first_traj = arr
+    for idx, (label, arr) in enumerate(paths.items()):
         color = palette[idx % len(palette)]
         ax.plot(
             arr[:, 0],
@@ -324,8 +344,8 @@ def plot_3d_trajectory(
             )
 
     # Mark Start and Goal on the primary trajectory (or reference)
-    anchor = np.asarray(reference if reference is not None else first_traj, dtype=float)
-    if anchor is not None and len(anchor) > 0:
+    anchor = ref if ref is not None else first_traj
+    if anchor is not None:
         ax.scatter(
             [anchor[0, 0]],
             [anchor[0, 1]],
@@ -352,8 +372,7 @@ def plot_3d_trajectory(
         )
 
     # Draw 6-DoF End-Effector orientation triads (RGB coordinate axes) along primary trajectory
-    if rotation_matrices is not None and first_traj is not None:
-        rots = np.asarray(rotation_matrices, dtype=float)
+    if rotation_matrices is not None:
         axis_colors = [XYZ_COLORS["x"], XYZ_COLORS["y"], XYZ_COLORS["z"]]
         for k in range(0, len(first_traj), max(1, triad_step)):
             origin = first_traj[k]
@@ -369,7 +388,9 @@ def plot_3d_trajectory(
                     alpha=0.85,
                 )
 
-    # Clean 3D pane styling (pure white panes with subtle gridlines)
+    # mplot3d also draws grid lines at the minor ticks inherited from 2D styles.
+    ax.minorticks_off()
+    ax.zaxis.set_minor_locator(mpl.ticker.NullLocator())
     for pane in (ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane):
         pane.fill = False
         pane.set_edgecolor("#CBD5E1")
