@@ -131,7 +131,7 @@ def make_fig2_ieee_double_overview() -> None:
         ylabel="Success Rate (%)",
     )
     ax_ci.set_ylim(0, 105)
-    ax_ci.set_title("(a) Sample Efficiency", loc="left", pad=4)
+    ax_ci.set_title("(a) Sample Efficiency (Simulated)", loc="left", pad=4)
     ax_ci.legend(loc="lower right")
 
     # (b) Multi-Task Manipulation Benchmark Bar Chart
@@ -157,7 +157,7 @@ def make_fig2_ieee_double_overview() -> None:
         ylim=(0, 126),
     )
     ax_bar.set_yticks([0, 20, 40, 60, 80, 100])
-    ax_bar.set_title("(b) Real-World Task Benchmark", loc="left", pad=4)
+    ax_bar.set_title("(b) Task Scores (Simulated)", loc="left", pad=4)
     ax_bar.legend(loc="upper center", ncol=3, columnspacing=0.65)
 
     # (c) 3D End-Effector Trajectory with 6-DoF Triads
@@ -180,7 +180,7 @@ def make_fig2_ieee_double_overview() -> None:
 
     mplt.plot_3d_trajectory(
         ax_3d,
-        {"Ours (Actual)": actual_traj},
+        {"Simulated": actual_traj},
         colors=[method_colors["Ours"]],
         reference=ref_traj,
         rotation_matrices=rots,

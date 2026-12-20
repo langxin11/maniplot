@@ -1,4 +1,4 @@
-"""High-level plotting primitives tailored for Robotic Manipulation publications."""
+"""Reusable Matplotlib helpers for robotics research figures."""
 
 from __future__ import annotations
 
@@ -20,14 +20,16 @@ def add_task_phases(
     label_y: float = 0.94,
     divider_color: str = "#64748B",
 ) -> None:
-    """Shade manipulation task phases (e.g. Approach -> Contact -> Insert -> Release) across time-series subplots.
+    """Shade x-axis intervals and optionally label them on the first subplot.
+
+    For example, mark approach, contact and insertion on a force time series.
 
     Parameters
     ----------
     axes : Axes or sequence of Axes
-        Single axes or vertically stacked shared-x axes.
+        One or more axes using the same x-coordinate units.
     phases : sequence of `(t_start, t_end, label)`
-        Time intervals and human-readable phase names.
+        Interval boundaries in data coordinates and corresponding labels.
     """
     if isinstance(axes, mpl.axes.Axes):
         ax_list = [axes]
@@ -87,7 +89,10 @@ def plot_ci_curves(
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
 ) -> mpl.axes.Axes:
-    """Plot multi-seed RL / Imitation Learning / convergence curves with Mean and shaded Std / 95% CI.
+    """Plot individual series or mean curves with statistical uncertainty bands.
+
+    Examples include repeated sensor measurements, learning curves and
+    convergence traces sampled at common x values.
 
     Parameters
     ----------
@@ -95,16 +100,17 @@ def plot_ci_curves(
         Target matplotlib Axes.
     x : 1D array of shape (T,)
         Horizontal axis (e.g. training steps, episodes, or time).
-    series_dict : dict mapping `method_name -> 2D array of shape (n_seeds, T)` or 1D array `(T,)`
-        Evaluation series across random seeds or rollouts.
+    series_dict : dict mapping labels to arrays
+        Use shape `(T,)` for a single curve without a band or `(n_runs, T)`
+        for repeated measurements, such as runs with different random seeds.
     ci_mode : str
         `'std'` (population SD), `'sem'` (sample SD / sqrt(n)), or `'ci95'`
         (normal approximation, 1.96 SEM). SEM and CI require at least two
-        finite seeds at each step.
+        finite observations at each x value.
     smooth_window : int
         Moving-average window size. Ignore non-finite neighbors, keep gaps at missing samples.
     highlight : str, optional
-        Method name (e.g. `'Ours'`) to emphasize with thicker line weight and top z-order.
+        Series label (e.g. `'Ours'`) to emphasize with a thicker line and higher z-order.
     """
     if ci_mode not in ("std", "sem", "ci95"):
         raise ValueError("ci_mode must be 'std', 'sem' or 'ci95'")
@@ -180,18 +186,21 @@ def plot_benchmark_bars(
     annotate_values: bool = True,
     value_fmt: str = "{:.0f}",
 ) -> mpl.axes.Axes:
-    """Plot grouped manipulation benchmark bar chart with error bars and top annotations.
+    """Plot grouped bars with optional error bars and value labels.
+
+    The defaults suit success rates in percent. For other metrics, adjust
+    `ylabel`, `ylim` and `value_fmt` as needed. Use `ylim=None` for autoscaling.
 
     Parameters
     ----------
     tasks : sequence of str
-        Task names on the x-axis (e.g., `['Peg-in-Hole', 'Bimanual Handover', 'Drawer Open']`).
+        Category labels on the x-axis, such as task names or test conditions.
     method_scores : dict mapping `method_name -> sequence of scores`
-        Mean scores per task for each method.
+        One value per category for each series.
     method_errors : dict mapping `method_name -> sequence of error bar half-widths`, optional
-        Standard deviation or confidence interval per task.
+        One error magnitude per category, such as a standard deviation or CI half-width.
     highlight_method : str, optional
-        Name of the proposed method (e.g. `'Ours'`) to highlight with bold text and crisp edge.
+        Series name to highlight with stronger outlines and bold value labels.
     """
     palette = list(colors) if colors is not None else list(
         plt.rcParams["axes.prop_cycle"].by_key().get("color", PALETTES["ieee"])
@@ -276,7 +285,8 @@ def plot_3d_trajectory(
     reference : (M, 3) array, optional
         Desired/reference trajectory plotted as a black dashed curve.
     rotation_matrices : (N, 3, 3) array, optional
-        End-effector rotation matrices along the primary trajectory for drawing RGB orientation frames.
+        One rotation matrix per point of the first trajectory. For example,
+        use these frames to show the orientation of a gripper or a tracked object.
     project_xy_z : float, optional
         If provided, projects a subtle 2D shadow of each trajectory onto the plane `z = project_xy_z`.
     """
@@ -371,7 +381,7 @@ def plot_3d_trajectory(
             zorder=6,
         )
 
-    # Draw 6-DoF End-Effector orientation triads (RGB coordinate axes) along primary trajectory
+    # Draw orientation frames along the first trajectory.
     if rotation_matrices is not None:
         axis_colors = [XYZ_COLORS["x"], XYZ_COLORS["y"], XYZ_COLORS["z"]]
         for k in range(0, len(first_traj), max(1, triad_step)):

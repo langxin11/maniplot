@@ -13,9 +13,10 @@ def load_csv(
     path: Union[str, Path],
     encodings: Sequence[str] = ("utf-8-sig", "gbk"),
 ) -> Tuple[List[str], Dict[str, np.ndarray]]:
-    """Read numeric columns from UTF-8 (with or without BOM) or GBK files.
+    """Read numeric columns from a CSV file.
 
-    Pass encodings explicitly for other formats. Blank and non-numeric cells
+    By default, try UTF-8 (with or without BOM) and then GBK. Pass
+    `encodings` to specify other text encodings. Blank and non-numeric cells
     become NaN. Column names must be unique and non-empty after trimming.
     """
     file_path = Path(path).expanduser().resolve()

@@ -1,4 +1,4 @@
-"""Style management, IEEE / Thesis figure dimensions, and vector export helpers."""
+"""Plot styles, publication layouts, and vector and raster figure export."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def get_figsize(
         return (width, float(height))
     panel_width = width / max(1, ncols)
     computed_height = panel_width * aspect * max(1, nrows)
-    # Clamp minimum height so labels never clip
+    # Limit the computed height to 1.65–9 inches.
     computed_height = max(1.65, min(computed_height, 9.0))
     return (round(width, 2), round(computed_height, 2))
 
@@ -89,7 +89,7 @@ def use_style(
     layout : str, optional
         Override default figure width layout (`'ieee_single'`, `'ieee_double'`, `'thesis_full'`, etc.).
     font_scale : float
-        Multiplier for all font sizes (default 1.0).
+        Scale the base font size, titles, axis labels, tick labels and legend text.
     """
     aliases = {
         "icra": "ieee", "iros": "ieee", "ral": "ieee", "tro": "ieee",
@@ -151,7 +151,11 @@ def subplots(
     constrained_layout: bool = True,
     **kwargs,
 ):
-    """Wrapper around `plt.subplots` that automatically computes publication `figsize`."""
+    """Create Matplotlib subplots using a preset layout or a custom size.
+
+    An explicit `figsize=(width, height)` in inches overrides the layout,
+    aspect ratio and computed height.
+    """
     if "figsize" not in kwargs:
         if layout is None:
             width = mpl.rcParams["figure.figsize"][0]
@@ -205,7 +209,10 @@ def savefig(
     *,
     tight: bool = True,
 ) -> Sequence[Path]:
-    """Save a figure in both vector (`pdf`) and high-res raster (`png`) formats.
+    """Save a figure in the requested formats, defaulting to PDF and 600 dpi PNG.
+
+    Pass `formats` to select other formats supported by the Matplotlib
+    backend, e.g. `formats=("svg",)`. Use `dpi` to set the PNG resolution.
 
     Set tight=False to preserve the physical canvas size. Keep all artists
     inside the canvas in this mode, including 3D labels and external legends.

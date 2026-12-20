@@ -1,5 +1,6 @@
 # Figure review
 
-- Inspect the PNG at publication size. Check glyphs, margins, 3D axis labels, legends, phase labels and annotations for clipping or overlap.
-- Check a white background, physical units, matched method colors, clear projections and legible major grids. Explain error bands and sample counts.
-- Verify the PDF page width when exact sizing matters. Check embedded fonts and Chinese glyphs. The presets request Type 42. Inspect the result before submission.
+- Inspect the exported figure at publication size. Check margins, glyphs, labels, legends and annotations for clipping or overlap.
+- Check the background and colors against the target style. Keep colors consistent across panels. Where applicable, verify physical units, 3D projections and grid readability.
+- For statistical plots, explain any error bars or bands and report sample counts. Clearly identify simulated data.
+- For PDFs, verify the page width when exact sizing matters and check font embedding. The presets request Type 42. For Chinese text, check that all glyphs render correctly.

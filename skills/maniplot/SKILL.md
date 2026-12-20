@@ -36,10 +36,14 @@ import numpy as np
 
 Choose the visualization that best communicates the data and research objective. Use native Matplotlib APIs freely alongside maniplot's styling, layout and export utilities. The built-in plotting helpers are optional tools for common robotics scenarios.
 
-- Call `mplt.use_style("ieee")` for English, `"cn_thesis"` for Chinese, `"corl"` for CoRL/RSS. Use `with mplt.style_context(...):` to isolate settings.
-- `fig, ax = mplt.subplots(layout="ieee_single")`. Layouts in inches: `ieee_single` 3.50, `ieee_double` 7.16, `thesis_full` 5.80, `thesis_half` 2.85, `corl_single` 3.25, `corl_double` 6.75.
-- `headers, data = mplt.load_csv(path)` reads numeric CSV (UTF-8/BOM or GBK). Load other formats separately. Check units, timestamps and missing values. Label axes with quantities, symbols and units, e.g. `Force $F_z$ (N)`.
-- Use white backgrounds, `mplt.XYZ_COLORS` for x/y/z, dashed `mplt.SEMANTIC_COLORS["reference"]` and red dashed limits. Keep method colors consistent across panels.
-- Available plotting helpers include `add_task_phases`, `plot_ci_curves` (seeds × steps, state SD/SEM/95% CI), `plot_benchmark_bars` and `plot_3d_trajectory`. For `plot_3d_trajectory` use a 3D axis, (N, 3) points and optional (N, 3, 3) rotations. Keep only major grids. Check a helper’s docstring as needed.
-- Label panels once with `mplt.add_panel_labels(axes)` or numbered titles. Export PDF and 600 dpi PNG via `mplt.savefig(fig, path)`. Use `tight=False` for strict canvas dimensions.
-- Before delivery, [check the output](references/checklist.md) and visually inspect the PNG.
+Adapt the following defaults to the user's requirements, the target publication and the data.
+
+- Choose a style to match the template, e.g. `mplt.use_style("ieee")` for IEEE, `"cn_thesis"` for Chinese theses or `"corl"` for CoRL/RSS. Use `with mplt.style_context(...):` to isolate settings.
+- Choose a preset width with `mplt.subplots(layout="ieee_single")` or set a custom size in inches with `mplt.subplots(figsize=(6, 4))`. Preset widths in inches are `ieee_single` 3.50, `ieee_double` 7.16, `thesis_full` 5.80, `thesis_half` 2.85, `corl_single` 3.25 and `corl_double` 6.75.
+- `headers, data = mplt.load_csv(path)` reads numeric CSV columns. It tries UTF-8 with or without BOM, then GBK. Pass `encodings` for other text encodings. Load other file formats separately. Check units, timestamps and missing values. Label physical quantities with symbols and units, e.g. `Force $F_z$ (N)`.
+- Prefer white backgrounds and consistent colors across panels. For Cartesian components, use `mplt.XYZ_COLORS`. When plotting reference signals or limits, consider dashed lines in `mplt.SEMANTIC_COLORS["reference"]` or `mplt.SEMANTIC_COLORS["limit"]`, respectively.
+- Optional helpers include `add_task_phases` for shaded intervals and `plot_benchmark_bars` for grouped bars. For metrics other than success rate, adjust `ylabel`, `ylim` and `value_fmt` as needed.
+- `plot_ci_curves` accepts a single series or repeated runs sampled at common x values. When showing bands, report the sample count and whether they represent SD, SEM or a 95% CI.
+- For `plot_3d_trajectory`, use a 3D axis, `(N, 3)` points and optional `(N, 3, 3)` rotations for the first trajectory. This helper keeps only major gridlines. Choose grids for other plots according to readability.
+- For multi-panel figures, label panels once with `mplt.add_panel_labels(axes)` or numbered titles. By default, `mplt.savefig(fig, path)` exports PDF and 600 dpi PNG. Customize `formats` and `dpi` as needed. Use `tight=False` for strict canvas dimensions.
+- Before delivery, [check the output](references/checklist.md) and visually inspect the exported figure.
