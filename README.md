@@ -5,7 +5,7 @@
   IEEE 单栏与双栏 · CoRL / RSS · 中文学位论文
 </p>
 
-`maniplot` 是基于 NumPy 和 Matplotlib 的**机器人科研绘图工具包**，支持力位跟踪、三维轨迹、学习曲线和任务对比图。可选的 [Agent Skill](skills/maniplot/SKILL.md) 让不同项目复用同一套绘图规范。
+`maniplot` 是基于 NumPy 和 Matplotlib 的**机器人科研绘图工具包**，提供统一的配色、字体、论文排版预设及高质量图像导出功能，可灵活绘制各类科研图表。下方以力位跟踪、三维轨迹、学习曲线和任务对比等典型场景展示绘图效果。可选的 [Agent Skill](skills/maniplot/SKILL.md) 让不同项目复用同一套绘图规范。
 
 ---
 
